@@ -1,8 +1,19 @@
 const usernameTypes = new Set(["email", "text", "tel", "url"]);
 const usernameHints = /user|login|email|account|name|账号|用户名|邮箱/i;
 
+function getInputs(root = document) {
+  const inputs = [...root.querySelectorAll("input")];
+  for (const element of root.querySelectorAll("*")) {
+    if (element.shadowRoot) {
+      inputs.push(...getInputs(element.shadowRoot));
+    }
+  }
+  return [...new Set(inputs)];
+}
+
 function isVisible(element) {
-  return element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden";
+  const style = getComputedStyle(element);
+  return style.display !== "none" && style.visibility !== "hidden" && element.getClientRects().length > 0;
 }
 
 function isEditable(element) {
@@ -21,12 +32,17 @@ function setInputValue(input, value) {
 }
 
 function findUsername(scope) {
-  const candidates = [...scope.querySelectorAll("input")].filter((input) => {
+  const candidates = getInputs(scope).filter((input) => {
     const type = (input.type || "text").toLowerCase();
     return usernameTypes.has(type) && isEditable(input);
   });
+  const fallbackCandidates = scope === document ? candidates : getInputs(document).filter((input) => {
+    const type = (input.type || "text").toLowerCase();
+    return usernameTypes.has(type) && isEditable(input);
+  });
+  const inputs = candidates.length ? candidates : fallbackCandidates;
 
-  return candidates.sort((first, second) => {
+  return inputs.sort((first, second) => {
     const firstText = `${first.autocomplete} ${first.name} ${first.id} ${first.placeholder}`;
     const secondText = `${second.autocomplete} ${second.name} ${second.id} ${second.placeholder}`;
     const firstScore = (first.autocomplete === "username" ? 4 : 0) + (usernameHints.test(firstText) ? 2 : 0) + (first.type === "email" ? 1 : 0);
@@ -36,13 +52,13 @@ function findUsername(scope) {
 }
 
 function fillForm(username, password) {
-  const passwordInputs = [...document.querySelectorAll('input[type="password"]')].filter(isEditable);
+  const passwordInputs = getInputs().filter((input) => input.type.toLowerCase() === "password" && isEditable(input));
   if (!passwordInputs.length) {
-    return false;
+    return { found: false, filled: false };
   }
 
   const passwordInput = passwordInputs[0];
-  const scope = passwordInput.form || document;
+  const scope = passwordInput.form || passwordInput.getRootNode() || document;
   const usernameInput = findUsername(scope);
   let filled = false;
 
@@ -55,7 +71,7 @@ function fillForm(username, password) {
     filled = true;
   }
 
-  return filled;
+  return { found: true, filled };
 }
 
 function fillFromStorage() {
@@ -71,8 +87,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return;
   }
   chrome.storage.local.get(["username", "password"], (credentials) => {
-    const filled = Boolean(credentials.username && credentials.password) && fillForm(credentials.username, credentials.password);
-    sendResponse({ filled });
+    const hasCredentials = Boolean(credentials.username && credentials.password);
+    const result = hasCredentials ? fillForm(credentials.username, credentials.password) : { found: false, filled: false };
+    sendResponse(result);
   });
   return true;
 });
@@ -85,4 +102,9 @@ const observer = new MutationObserver(() => {
   clearTimeout(observerTimer);
   observerTimer = setTimeout(fillFromStorage, 100);
 });
-observer.observe(document.documentElement, { childList: true, subtree: true });
+observer.observe(document.documentElement, {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ["class", "disabled", "readonly", "style", "type"]
+});

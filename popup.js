@@ -23,7 +23,13 @@ fillButton.addEventListener("click", async () => {
 
   try {
     const result = await chrome.tabs.sendMessage(tab.id, { type: "fill" });
-    showStatus(result?.filled ? "已填写当前页面" : "未找到登录表单");
+    if (result?.filled) {
+      showStatus("已填写当前页面");
+    } else if (result?.found) {
+      showStatus("登录字段已有内容");
+    } else {
+      showStatus("未找到可填写的密码输入框");
+    }
   } catch {
     showStatus("当前页面不支持填写", true);
   }
