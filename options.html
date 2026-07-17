@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>自动填充配置</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="options-page">
+  <main class="card">
+    <h1>自动填充配置</h1>
+    <p class="intro">配置后，打开登录页面即可自动填写。扩展不会自动提交表单。</p>
+    <form id="credentials-form">
+      <label for="username">用户名</label>
+      <input id="username" name="username" type="text" required autocomplete="off">
+      <label for="password">密码</label>
+      <input id="password" name="password" type="text" required autocomplete="off">
+      <div class="actions">
+        <button type="submit">保存配置</button>
+        <button id="clear" class="secondary" type="button">清除配置</button>
+      </div>
+      <p id="status" class="status" role="status"></p>
+    </form>
+    <p class="warning">提示：凭据会以明文保存在 Chrome 扩展存储中，并可能被填入所有网站的登录表单。</p>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

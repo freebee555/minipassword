@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "极简自动填充",
+  "version": "1.0.0",
+  "description": "使用配置的用户名和密码自动填写登录表单。",
+  "permissions": ["storage"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_title": "极简自动填充",
+    "default_popup": "popup.html"
+  },
+  "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}
